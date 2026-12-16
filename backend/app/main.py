@@ -124,6 +124,18 @@ def normalize_asset(kind: str, identifier: str) -> tuple[str, str]:
     return kind, raw
 
 
+def normalize_scope_entry(value: str) -> str:
+    candidate = value.strip().lower()
+    if candidate.startswith("*."):
+        base = normalize_host(candidate[2:])
+        try:
+            ipaddress.ip_address(base)
+        except ValueError:
+            return "*." + base
+        raise ValueError("Wildcard scope entries cannot be IP addresses")
+    return normalize_host(candidate)
+
+
 def scope_allows(scope: list[str], host: str) -> bool:
     try:
         target_ip = ipaddress.ip_address(host)
@@ -131,6 +143,11 @@ def scope_allows(scope: list[str], host: str) -> bool:
         target_ip = None
     for entry in scope:
         try:
+            if entry.startswith("*."):
+                authorized = normalize_host(entry[2:])
+                if target_ip is None and host.endswith("." + authorized) and host != authorized:
+                    return True
+                continue
             authorized = normalize_host(entry)
         except ValueError:
             continue
@@ -140,7 +157,7 @@ def scope_allows(scope: list[str], host: str) -> bool:
                     return True
             except ValueError:
                 continue
-        elif host == authorized or host.endswith("." + authorized):
+        elif host == authorized:
             return True
     return False
 
@@ -276,7 +293,7 @@ def create_authorization(
     if expires <= now or expires > now + timedelta(days=365):
         raise HTTPException(status_code=422, detail="Authorization expiry must be within the next 365 days")
     try:
-        scope = list(dict.fromkeys(normalize_host(item) for item in payload.scope))
+        scope = list(dict.fromkeys(normalize_scope_entry(item) for item in payload.scope))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     authorization = ScopeAuthorization(
