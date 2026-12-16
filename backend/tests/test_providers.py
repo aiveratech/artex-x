@@ -1,15 +1,16 @@
+import asyncio
+
 import pytest
 
 from app.providers.factory import get_model_provider
 from app.providers.mock import MockProvider
 
 
-@pytest.mark.asyncio
-async def test_mock_provider_is_deterministic() -> None:
+def test_mock_provider_is_deterministic() -> None:
     provider = MockProvider()
 
-    first = await provider.generate("safe test prompt")
-    second = await provider.generate("safe test prompt")
+    first = asyncio.run(provider.generate("safe test prompt"))
+    second = asyncio.run(provider.generate("safe test prompt"))
 
     assert first == second
     assert '"status":"mock"' in first
