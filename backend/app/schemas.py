@@ -88,3 +88,14 @@ class AuthorizationRead(BaseModel):
     approved_at: datetime
     expires_at: datetime
     revoked_at: datetime | None
+
+
+class AuditEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    event_type: str
+    resource_type: str
+    resource_id: str | None
+    details: dict
+    created_at: datetime
