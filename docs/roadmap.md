@@ -13,11 +13,15 @@
 
 - [ ] FastAPI application factory and versioned routes
 - [x] PostgreSQL connection configuration and Alembic migration framework
-- [x] Users/projects/assets/scope/authorization/audit schema
+- [x] Users/projects/assets/scope/authorization/audit/session schema
+- [x] Argon2 password hashing and opaque database-backed sessions
+- [x] Registration, login, logout, and current-user endpoints
+- [x] Project creation, listing, ownership checks, and detail endpoint
+- [x] Explicit scope attestation, expiry, revocation, and asset scope enforcement
+- [x] Project audit event persistence and read endpoint
+- [x] API tests for authentication, ownership, scope rejection, and revocation
 
 - [ ] Assessment task lifecycle
-- [ ] Audit event persistence
-- [ ] API tests for authorization and scope rejection
 
 ## Sprint 2 — Web application
 
