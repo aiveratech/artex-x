@@ -10,8 +10,8 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.database import SessionLocal
-from app.models import AssessmentTask, AuditEvent
+from .database import SessionLocal
+from .models import AssessmentTask, AuditEvent
 
 
 DISABLED_SUMMARY = (
