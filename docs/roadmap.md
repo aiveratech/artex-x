@@ -30,8 +30,8 @@
 - [x] Project listing, creation, and selection through the API
 - [x] Authorization record creation, listing, and revocation UI
 - [x] Scope-gated asset registration and asset inventory UI
-- [ ] Dashboard with full API health and operational status
-- [ ] Scan/task history and status
+- [x] Dashboard API and database health indicators
+- [x] Assessment task creation, queue/history, status, and queued-task cancellation UI
 - [ ] Browser end-to-end tests and manual runtime verification
 
 ## Sprint 3 — Agent runtime
