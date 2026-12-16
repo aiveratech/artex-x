@@ -3,18 +3,16 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type User = { id: string; email: string; is_active: boolean };
-type Project = {
-  id: string;
-  name: string;
-  description: string | null;
-  created_at: string;
+type Project = { id: string; name: string; description: string | null; created_at: string };
+type Authorization = {
+  id: string; scope: string[]; approval_reference: string; approved_at: string;
+  expires_at: string; revoked_at: string | null;
 };
+type Asset = { id: string; project_id: string; kind: "domain" | "ip" | "url"; identifier: string; created_at: string };
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
-    ...init,
-    credentials: "include",
-    cache: "no-store",
+    ...init, credentials: "include", cache: "no-store",
     headers: { "Content-Type": "application/json", ...init.headers },
   });
   if (!response.ok) {
@@ -25,22 +23,56 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+function dateLabel(value: string) {
+  return new Date(value).toLocaleString();
+}
+
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [authorizations, setAuthorizations] = useState<Authorization[]>([]);
+  const [assets, setAssets] = useState<Asset[]>([]);
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [projectName, setProjectName] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
+  const [scopeText, setScopeText] = useState("");
+  const [approvalReference, setApprovalReference] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
+  const [confirmAuthorized, setConfirmAuthorized] = useState(false);
+  const [assetKind, setAssetKind] = useState<"domain" | "ip" | "url">("domain");
+  const [assetIdentifier, setAssetIdentifier] = useState("");
   const [loading, setLoading] = useState(true);
+  const [detailsLoading, setDetailsLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null;
+
   const loadProjects = useCallback(async () => {
     const rows = await api<Project[]>("/api/projects");
     setProjects(rows);
+    setSelectedProjectId((current) => current && rows.some((row) => row.id === current) ? current : rows[0]?.id ?? "");
+  }, []);
+
+  const loadProjectDetails = useCallback(async (projectId: string) => {
+    if (!projectId) { setAuthorizations([]); setAssets([]); return; }
+    setDetailsLoading(true);
+    try {
+      const [authorizationRows, assetRows] = await Promise.all([
+        api<Authorization[]>(`/api/projects/${projectId}/authorizations`),
+        api<Asset[]>(`/api/projects/${projectId}/assets`),
+      ]);
+      setAuthorizations(authorizationRows);
+      setAssets(assetRows);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load project details.");
+    } finally {
+      setDetailsLoading(false);
+    }
   }, []);
 
   const loadSession = useCallback(async () => {
@@ -49,75 +81,87 @@ export default function Home() {
       setUser(current);
       await loadProjects();
     } catch {
-      setUser(null);
-      setProjects([]);
-    } finally {
-      setLoading(false);
-    }
+      setUser(null); setProjects([]); setSelectedProjectId("");
+    } finally { setLoading(false); }
   }, [loadProjects]);
 
-  useEffect(() => {
-    void loadSession();
-  }, [loadSession]);
+  useEffect(() => { void loadSession(); }, [loadSession]);
+  useEffect(() => { if (user && selectedProjectId) void loadProjectDetails(selectedProjectId); }, [user, selectedProjectId, loadProjectDetails]);
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    setNotice("");
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
       const current = await api<User>(mode === "login" ? "/api/auth/login" : "/api/auth/register", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
+        method: "POST", body: JSON.stringify({ email, password }),
       });
-      setUser(current);
-      setPassword("");
-      await loadProjects();
+      setUser(current); setPassword(""); await loadProjects();
       setNotice(mode === "login" ? "Signed in successfully." : "Account created. You are signed in.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed.");
-    } finally {
-      setBusy(false);
-    }
+    } catch (err) { setError(err instanceof Error ? err.message : "Authentication failed."); }
+    finally { setBusy(false); }
   }
 
   async function createProject(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    setNotice("");
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
-      await api<Project>("/api/projects", {
+      const created = await api<Project>("/api/projects", {
+        method: "POST", body: JSON.stringify({ name: projectName, description: projectDescription || null }),
+      });
+      setProjectName(""); setProjectDescription(""); await loadProjects(); setSelectedProjectId(created.id);
+      setNotice("Project created.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not create project."); }
+    finally { setBusy(false); }
+  }
+
+  async function createAuthorization(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProjectId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const scope = scopeText.split(/[\n,;]+/).map((entry) => entry.trim()).filter(Boolean);
+      await api<Authorization>(`/api/projects/${selectedProjectId}/authorizations`, {
         method: "POST",
         body: JSON.stringify({
-          name: projectName,
-          description: projectDescription || null,
+          scope, approval_reference: approvalReference,
+          expires_at: new Date(expiresAt).toISOString(), confirm_authorized: confirmAuthorized,
         }),
       });
-      setProjectName("");
-      setProjectDescription("");
-      await loadProjects();
-      setNotice("Project created.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create project.");
-    } finally {
-      setBusy(false);
-    }
+      setScopeText(""); setApprovalReference(""); setConfirmAuthorized(false); setExpiresAt("");
+      await loadProjectDetails(selectedProjectId);
+      setNotice("Authorization record added. Remember: the reference and confirmation are user-provided, not independently verified.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not create authorization."); }
+    finally { setBusy(false); }
+  }
+
+  async function revokeAuthorization(authorizationId: string) {
+    if (!selectedProjectId || !window.confirm("Revoke this authorization? Assets covered only by this record will no longer qualify for new tasks.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api<Authorization>(`/api/projects/${selectedProjectId}/authorizations/${authorizationId}/revoke`, { method: "POST" });
+      await loadProjectDetails(selectedProjectId); setNotice("Authorization revoked.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not revoke authorization."); }
+    finally { setBusy(false); }
+  }
+
+  async function createAsset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProjectId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api<Asset>(`/api/projects/${selectedProjectId}/assets`, {
+        method: "POST", body: JSON.stringify({ kind: assetKind, identifier: assetIdentifier }),
+      });
+      setAssetIdentifier(""); await loadProjectDetails(selectedProjectId); setNotice("Asset registered within approved scope.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not register asset."); }
+    finally { setBusy(false); }
   }
 
   async function signOut() {
-    setBusy(true);
-    setError("");
+    setBusy(true); setError("");
     try {
       await api<void>("/api/auth/logout", { method: "POST" });
-      setUser(null);
-      setProjects([]);
-      setNotice("Signed out.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign out.");
-    } finally {
-      setBusy(false);
-    }
+      setUser(null); setProjects([]); setSelectedProjectId(""); setAuthorizations([]); setAssets([]); setNotice("Signed out.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not sign out."); }
+    finally { setBusy(false); }
   }
 
   return (
@@ -127,6 +171,8 @@ export default function Home() {
         <p className="nav-label">WORKSPACE</p>
         <a className="nav-item active" href="#overview">Overview</a>
         <a className="nav-item" href="#projects">Projects</a>
+        <a className="nav-item" href="#scope">Authorization & scope</a>
+        <a className="nav-item" href="#assets">Assets</a>
         <a className="nav-item" href="#agents">AI Agents</a>
         <div className="sidebar-footer"><span className="status-dot" /> Local-first engine</div>
       </aside>
@@ -135,15 +181,12 @@ export default function Home() {
           <div><p className="eyebrow">SECURITY INTELLIGENCE PLATFORM</p><h1>Command Center</h1></div>
           <span className="environment">{user ? user.email : "DEVELOPMENT"}</span>
         </header>
-
         <section className="hero">
           <div><p className="eyebrow blue">AUTHORIZED SECURITY WORKFLOW</p><h2>Know your attack surface.<br /><span>Strengthen your defenses.</span></h2><p className="hero-copy">Manage explicitly authorized projects, register assets within approved scope, and review every task through an auditable workflow.</p></div>
           <div className="hero-orbit"><div className="orbit-ring" /><div className="orbit-core">AX</div><span className="orbit-node node-one" /><span className="orbit-node node-two" /><span className="orbit-node node-three" /></div>
         </section>
-
         {error && <p className="feedback error" role="alert">{error}</p>}
         {notice && <p className="feedback success" role="status">{notice}</p>}
-
         {loading ? (
           <section className="panel auth-panel"><p className="muted">Checking session…</p></section>
         ) : user ? (
@@ -152,8 +195,8 @@ export default function Home() {
             <section className="stats">
               <article className="stat-card"><span className="stat-label">Account</span><strong className="provider">ACTIVE</strong><small>{user.email}</small></article>
               <article className="stat-card"><span className="stat-label">Projects</span><strong>{projects.length}</strong><small>Owned workspaces</small></article>
-              <article className="stat-card"><span className="stat-label">Assessments</span><strong>—</strong><small>Execution disabled</small></article>
-              <article className="stat-card"><span className="stat-label">AI provider</span><strong className="provider">MOCK</strong><small>Ollama runtime not verified</small></article>
+              <article className="stat-card"><span className="stat-label">Registered assets</span><strong>{assets.length}</strong><small>Selected project</small></article>
+              <article className="stat-card"><span className="stat-label">AI provider</span><strong className="provider">MOCK</strong><small>Execution disabled</small></article>
             </section>
             <div className="section-heading" id="projects"><div><p className="eyebrow">WORKSPACE</p><h3>Your projects</h3></div><span className="muted">Private to your account</span></div>
             <section className="workspace-grid">
@@ -167,33 +210,85 @@ export default function Home() {
               </form>
               <div className="project-list">
                 {projects.length ? projects.map((project) => (
-                  <article className="project-card" key={project.id}>
-                    <div><h4>{project.name}</h4><p>{project.description || "No description provided."}</p><small>Created {new Date(project.created_at).toLocaleDateString()}</small></div>
-                    <span className="pill ready">OWNER</span>
-                  </article>
+                  <button type="button" className={`project-card project-select ${selectedProjectId === project.id ? "selected" : ""}`} key={project.id} onClick={() => setSelectedProjectId(project.id)}>
+                    <span><strong>{project.name}</strong><small>{project.description || "No description provided."}</small><small>Created {new Date(project.created_at).toLocaleDateString()}</small></span>
+                    <span className="pill ready">{selectedProjectId === project.id ? "SELECTED" : "OPEN"}</span>
+                  </button>
                 )) : <div className="panel empty-state"><h4>No projects yet</h4><p>Create your first project. Asset registration remains blocked until you add a current authorization record.</p></div>}
               </div>
             </section>
+
+            {selectedProject && <>
+              <div className="section-heading" id="scope"><div><p className="eyebrow">PERMISSION CONTROL</p><h3>Authorization & scope</h3></div><span className="muted">{selectedProject.name}</span></div>
+              <section className="workspace-grid">
+                <form className="panel project-form" onSubmit={createAuthorization}>
+                  <h4>Add authorization record</h4>
+                  <p className="form-help">Enter one domain, IP address, or explicit wildcard per line. Example: example.com or *.example.com.</p>
+                  <label htmlFor="scope-entries">Approved scope entries</label>
+                  <textarea id="scope-entries" value={scopeText} onChange={(event) => setScopeText(event.target.value)} rows={4} required placeholder={"example.com\n*.staging.example.com\n203.0.113.10"} />
+                  <label htmlFor="approval-reference">Approval / contract reference</label>
+                  <input id="approval-reference" value={approvalReference} onChange={(event) => setApprovalReference(event.target.value)} minLength={3} maxLength={200} required placeholder="Internal ticket or contract reference" />
+                  <label htmlFor="authorization-expiry">Authorization expires</label>
+                  <input id="authorization-expiry" type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} required />
+                  <label className="confirm-row"><input type="checkbox" checked={confirmAuthorized} onChange={(event) => setConfirmAuthorized(event.target.checked)} required /> I confirm I have explicit permission for every listed target.</label>
+                  <button className="primary-button" type="submit" disabled={busy || !confirmAuthorized || !scopeText.trim() || !expiresAt}>{busy ? "Saving…" : "Save authorization"}</button>
+                  <p className="security-note">This records your attestation and reference only. ARTEX-X does not independently verify ownership, contracts, or third-party permission.</p>
+                </form>
+                <div className="record-list">
+                  {detailsLoading ? <div className="panel empty-state"><p>Loading project records…</p></div> : authorizations.length ? authorizations.map((record) => {
+                    const expired = new Date(record.expires_at).getTime() <= Date.now();
+                    const state = record.revoked_at ? "REVOKED" : expired ? "EXPIRED" : "ACTIVE";
+                    return <article className="panel record-card" key={record.id}>
+                      <div className="record-top"><strong>{record.approval_reference}</strong><span className={`pill ${state === "ACTIVE" ? "ready" : "planned"}`}>{state}</span></div>
+                      <p className="scope-values">{record.scope.join(" · ")}</p>
+                      <small>Expires {dateLabel(record.expires_at)}</small>
+                      {record.revoked_at && <small>Revoked {dateLabel(record.revoked_at)}</small>}
+                      {!record.revoked_at && !expired && <button type="button" className="secondary-button revoke-button" onClick={() => void revokeAuthorization(record.id)} disabled={busy}>Revoke authorization</button>}
+                    </article>;
+                  }) : <div className="panel empty-state"><h4>No authorization records</h4><p>Add a current permission record before registering any assets.</p></div>}
+                </div>
+              </section>
+
+              <div className="section-heading" id="assets"><div><p className="eyebrow">ATTACK SURFACE INVENTORY</p><h3>Registered assets</h3></div><span className="muted">Scope-gated registration</span></div>
+              <section className="workspace-grid">
+                <form className="panel project-form" onSubmit={createAsset}>
+                  <h4>Register asset</h4>
+                  <label htmlFor="asset-kind">Asset type</label>
+                  <select id="asset-kind" value={assetKind} onChange={(event) => setAssetKind(event.target.value as "domain" | "ip" | "url")}>
+                    <option value="domain">Domain</option><option value="ip">IP address</option><option value="url">HTTPS URL</option>
+                  </select>
+                  <label htmlFor="asset-identifier">Asset identifier</label>
+                  <input id="asset-identifier" value={assetIdentifier} onChange={(event) => setAssetIdentifier(event.target.value)} required maxLength={512} placeholder={assetKind === "domain" ? "app.example.com" : assetKind === "ip" ? "203.0.113.10" : "https://app.example.com"} />
+                  <button className="primary-button" type="submit" disabled={busy || !assetIdentifier.trim() || !authorizations.some((item) => !item.revoked_at && new Date(item.expires_at).getTime() > Date.now())}>{busy ? "Saving…" : "Register asset"}</button>
+                  <p className="security-note">The API checks that the asset matches a current authorization scope. Registration does not initiate network activity.</p>
+                </form>
+                <div className="record-list">
+                  {detailsLoading ? <div className="panel empty-state"><p>Loading assets…</p></div> : assets.length ? assets.map((asset) => (
+                    <article className="panel record-card" key={asset.id}>
+                      <div className="record-top"><strong>{asset.identifier}</strong><span className="pill planned">{asset.kind.toUpperCase()}</span></div>
+                      <small>Added {dateLabel(asset.created_at)}</small>
+                    </article>
+                  )) : <div className="panel empty-state"><h4>No assets registered</h4><p>Register only targets covered by an active authorization record.</p></div>}
+                </div>
+              </section>
+            </>}
           </>
         ) : (
           <section className="panel auth-panel">
             <div className="section-heading"><div><p className="eyebrow">SECURE WORKSPACE</p><h3>{mode === "login" ? "Sign in to ARTEX-X" : "Create your account"}</h3></div><span className="muted">Session protected</span></div>
             <form className="auth-form" onSubmit={submitAuth}>
-              <label htmlFor="email">Email address</label>
-              <input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={320} />
-              <label htmlFor="password">Password</label>
-              <input id="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={mode === "register" ? 12 : 1} maxLength={128} />
+              <label htmlFor="email">Email address</label><input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={320} />
+              <label htmlFor="password">Password</label><input id="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={mode === "register" ? 12 : 1} maxLength={128} />
               <button className="primary-button" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
             </form>
-            <p className="auth-switch">{mode === "login" ? "New to ARTEX-X?" : "Already have an account?"} <button type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}> {mode === "login" ? "Create account" : "Sign in"}</button></p>
+            <p className="auth-switch">{mode === "login" ? "New to ARTEX-X?" : "Already have an account?"} <button type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>{mode === "login" ? "Create account" : "Sign in"}</button></p>
             <p className="security-note">Passwords are processed by the API using Argon2. Session tokens are stored in HttpOnly cookies.</p>
           </section>
         )}
-
         <div className="section-heading" id="agents"><div><p className="eyebrow">MULTI-AGENT ENGINE</p><h3>Agent registry</h3></div><span className="muted">v0.1 foundation</span></div>
         <section className="agent-grid">
-          <article className="agent-card"><div className="agent-icon">✳</div><div className="agent-info"><h4>Recon Agent</h4><p>Passive asset inventory</p></div><span className="pill ready">READY</span></article>
-          <article className="agent-card"><div className="agent-icon">✳</div><div className="agent-info"><h4>Web Security Agent</h4><p>Safe configuration review</p></div><span className="pill ready">READY</span></article>
+          <article className="agent-card"><div className="agent-icon">✳</div><div className="agent-info"><h4>Recon Agent</h4><p>Passive asset inventory</p></div><span className="pill planned">NOT CONNECTED</span></article>
+          <article className="agent-card"><div className="agent-icon">✳</div><div className="agent-info"><h4>Web Security Agent</h4><p>Safe configuration review</p></div><span className="pill planned">NOT CONNECTED</span></article>
           <article className="agent-card"><div className="agent-icon">✳</div><div className="agent-info"><h4>Code Audit Agent</h4><p>Source code inspection</p></div><span className="pill planned">PLANNED</span></article>
           <article className="agent-card"><div className="agent-icon">✳</div><div className="agent-info"><h4>Validation Agent</h4><p>Evidence review</p></div><span className="pill planned">PLANNED</span></article>
         </section>
