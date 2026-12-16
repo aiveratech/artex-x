@@ -12,8 +12,9 @@
 ## Sprint 1 — API and data model
 
 - [ ] FastAPI application factory and versioned routes
-- [ ] PostgreSQL connection and migrations
-- [ ] Users/projects/assets/scope/authorization schema
+- [x] PostgreSQL connection configuration and Alembic migration framework
+- [x] Users/projects/assets/scope/authorization/audit schema
+
 - [ ] Assessment task lifecycle
 - [ ] Audit event persistence
 - [ ] API tests for authorization and scope rejection
