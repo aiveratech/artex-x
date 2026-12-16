@@ -133,3 +133,5 @@ class AssessmentTaskRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     cancelled_at: datetime | None
+    finished_at: datetime | None
+    result_summary: str | None
