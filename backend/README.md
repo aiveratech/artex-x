@@ -67,7 +67,7 @@ Asset creation is blocked unless the project has a non-expired, non-revoked auth
 **Authorization limitation:** the current API records an explicit user attestation and a reference string supplied by that user. It does not independently verify uploaded contracts, ownership, or third-party permission. It is a guardrail, not legal verification. No active scanning or exploitation endpoints are implemented.
 
 
-Assessment task endpoints currently persist a queued task and allow cancellation while it remains queued. They do not execute scans: there is no worker, scanner, or autonomous target interaction connected yet. Task creation re-checks that the asset remains covered by a current authorization record.
+Assessment task endpoints currently persist a queued task and allow cancellation while it remains queued. They do not execute scans: the safe queue worker only marks tasks as blocked while no reviewed execution adapter is configured, and no autonomous target interaction is connected. Task creation re-checks that the asset remains covered by a current authorization record.
 
 
 ### Queue worker (safe mode)
