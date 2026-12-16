@@ -97,11 +97,16 @@ export default function Home() {
   useEffect(() => { void loadSession(); }, [loadSession]);
   useEffect(() => {
     let active = true;
-    Promise.all([
+    Promise.allSettled([
       api<{ status: string }>("/api/health"),
       api<{ status: string }>("/api/health/database"),
-    ]).then(() => { if (active) setHealth({ api: "ok", database: "connected" }); })
-      .catch(() => { if (active) setHealth({ api: "error", database: "error" }); });
+    ]).then(([apiResult, databaseResult]) => {
+      if (!active) return;
+      setHealth({
+        api: apiResult.status === "fulfilled" ? "ok" : "error",
+        database: databaseResult.status === "fulfilled" ? "connected" : "error",
+      });
+    });
     return () => { active = false; };
   }, []);
   useEffect(() => { if (user && selectedProjectId) void loadProjectDetails(selectedProjectId); }, [user, selectedProjectId, loadProjectDetails]);
