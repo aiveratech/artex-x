@@ -38,3 +38,28 @@ Health endpoints:
 - `GET /api/health/database`
 
 The database readiness endpoint returns HTTP 503 when the configured database cannot be reached.
+
+
+## Implemented API
+
+All API routes are prefixed with `/api`.
+
+### Authentication
+- `POST /auth/register` — creates an account and starts a session.
+- `POST /auth/login` — verifies the password and starts a session.
+- `POST /auth/logout` — revokes the current session.
+- `GET /auth/me` — returns the authenticated account.
+
+Passwords are hashed with Argon2. Sessions use random opaque tokens; only SHA-256 token digests are stored in the database. The browser cookie is HttpOnly and SameSite=Lax, with a 12-hour expiry. Set `COOKIE_SECURE=true` when serving over HTTPS.
+
+### Projects, scope, and assets
+- `GET /projects`, `POST /projects`, `GET /projects/{project_id}`
+- `POST /projects/{project_id}/authorizations`
+- `GET /projects/{project_id}/authorizations`
+- `POST /projects/{project_id}/authorizations/{authorization_id}/revoke`
+- `POST /projects/{project_id}/assets`, `GET /projects/{project_id}/assets`
+- `GET /projects/{project_id}/audit-events`
+
+Asset creation is blocked unless the project has a non-expired, non-revoked authorization record and the asset host matches its scope. Domain scope matching includes subdomains at DNS-label boundaries. IP addresses require exact matches; arbitrary IP ranges and wildcards are not accepted.
+
+**Authorization limitation:** the current API records an explicit user attestation and a reference string supplied by that user. It does not independently verify uploaded contracts, ownership, or third-party permission. It is a guardrail, not legal verification. No active scanning or exploitation endpoints are implemented.
