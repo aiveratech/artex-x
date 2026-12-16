@@ -26,9 +26,11 @@
 
 ## Sprint 2 — Web application
 
-- [ ] Next.js application shell
-- [ ] Dashboard with real API status
-- [ ] Projects and asset inventory
+- [x] Next.js application shell
+- [x] Account registration, login, logout, and session restoration through the API
+- [x] Project listing and creation through the API
+- [ ] Dashboard with full API health and operational status
+- [ ] Asset inventory
 - [ ] Authorization and scope management
 - [ ] Scan/task history and status
 
