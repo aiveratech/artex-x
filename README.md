@@ -52,3 +52,22 @@ No hosted model provider is enabled in the initial release.
 ## License
 
 All rights reserved during the private prototype phase. A license will be selected before public distribution.
+
+
+## Run the web application
+
+Start the API and database with Docker Compose from the repository root:
+
+```bash
+docker compose up --build
+```
+
+In a second terminal, start the Next.js app:
+
+```bash
+cd frontend
+npm install
+API_INTERNAL_URL=http://127.0.0.1:8000 npm run dev
+```
+
+Open `http://localhost:3000`. The Next.js rewrite proxies browser `/api/*` requests to the backend so the HttpOnly session cookie remains same-origin in the browser. The current web workspace supports account registration/login/logout and project listing/creation. Asset authorization and assessment execution screens are not implemented yet.
