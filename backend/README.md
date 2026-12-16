@@ -8,7 +8,7 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-Set `DATABASE_URL` before running migrations. The default is a local SQLite database for lightweight development. Docker Compose configures PostgreSQL.
+Set `DATABASE_URL` before running migrations. The default is a local SQLite database for lightweight development. Docker Compose configures PostgreSQL and automatically runs `alembic upgrade head` before starting the API.
 
 ## Database migrations
 
