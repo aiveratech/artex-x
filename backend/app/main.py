@@ -14,6 +14,7 @@ from app.models import Asset, AuditEvent, Project, ScopeAuthorization, User
 from app.schemas import (
     AssetCreate,
     AssetRead,
+    AuditEventRead,
     AuthorizationCreate,
     AuthorizationRead,
     ProjectCreate,
@@ -355,4 +356,58 @@ def list_assets(project_id: str, db: Db, token: SessionCookie) -> list[Asset]:
     owned_project(db, project_id, user)
     return list(
         db.scalars(select(Asset).where(Asset.project_id == project_id).order_by(Asset.created_at.desc()))
+    )
+
+
+@app.post(
+    "/api/projects/{project_id}/authorizations/{authorization_id}/revoke",
+    response_model=AuthorizationRead,
+    tags=["scope"],
+)
+def revoke_authorization(
+    project_id: str,
+    authorization_id: str,
+    db: Db,
+    token: SessionCookie,
+) -> ScopeAuthorization:
+    user = require_user(db, token)
+    owned_project(db, project_id, user)
+    authorization = db.scalar(
+        select(ScopeAuthorization).where(
+            ScopeAuthorization.id == authorization_id,
+            ScopeAuthorization.project_id == project_id,
+        )
+    )
+    if authorization is None:
+        raise HTTPException(status_code=404, detail="Authorization record not found")
+    if authorization.revoked_at is None:
+        authorization.revoked_at = datetime.now(UTC)
+        audit(
+            db,
+            "scope.authorization.revoked",
+            "scope_authorization",
+            authorization.id,
+            user.id,
+            project_id,
+        )
+        db.commit()
+        db.refresh(authorization)
+    return authorization
+
+
+@app.get(
+    "/api/projects/{project_id}/audit-events",
+    response_model=list[AuditEventRead],
+    tags=["audit"],
+)
+def list_audit_events(project_id: str, db: Db, token: SessionCookie) -> list[AuditEvent]:
+    user = require_user(db, token)
+    owned_project(db, project_id, user)
+    return list(
+        db.scalars(
+            select(AuditEvent)
+            .where(AuditEvent.project_id == project_id)
+            .order_by(AuditEvent.created_at.desc())
+            .limit(200)
+        )
     )
