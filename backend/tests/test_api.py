@@ -143,3 +143,36 @@ def test_authorization_requires_explicit_confirmation(client: TestClient) -> Non
     )
 
     assert response.status_code == 400
+
+
+def test_scope_authorization_can_be_revoked_and_audit_is_readable(client: TestClient) -> None:
+    register(client)
+    project_id = create_project(client)
+    authorize_project(client, project_id)
+    authorizations = client.get(f"/api/projects/{project_id}/authorizations")
+    authorization_id = authorizations.json()[0]["id"]
+
+    revoked = client.post(
+        f"/api/projects/{project_id}/authorizations/{authorization_id}/revoke"
+    )
+    asset = client.post(
+        f"/api/projects/{project_id}/assets",
+        json={"kind": "domain", "identifier": "example.test"},
+    )
+    audit_events = client.get(f"/api/projects/{project_id}/audit-events")
+
+    assert revoked.status_code == 200
+    assert revoked.json()["revoked_at"] is not None
+    assert asset.status_code == 403
+    assert audit_events.status_code == 200
+    assert {item["event_type"] for item in audit_events.json()} >= {
+        "project.create",
+        "scope.authorization.created",
+        "scope.authorization.revoked",
+    }
+
+
+def test_missing_authentication_returns_401_not_validation_error(client: TestClient) -> None:
+    response = client.get("/api/projects")
+
+    assert response.status_code == 401
