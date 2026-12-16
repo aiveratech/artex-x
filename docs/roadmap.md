@@ -20,7 +20,6 @@
 - [x] Explicit scope attestation, expiry, revocation, and asset scope enforcement
 - [x] Project audit event persistence and read endpoint
 - [x] API tests for authentication, ownership, scope rejection, and revocation
-
 - [x] Persisted assessment task records and queued/cancelled states
 - [ ] Worker execution, retries, and terminal task states
 
@@ -28,11 +27,12 @@
 
 - [x] Next.js application shell
 - [x] Account registration, login, logout, and session restoration through the API
-- [x] Project listing and creation through the API
+- [x] Project listing, creation, and selection through the API
+- [x] Authorization record creation, listing, and revocation UI
+- [x] Scope-gated asset registration and asset inventory UI
 - [ ] Dashboard with full API health and operational status
-- [ ] Asset inventory
-- [ ] Authorization and scope management
 - [ ] Scan/task history and status
+- [ ] Browser end-to-end tests and manual runtime verification
 
 ## Sprint 3 — Agent runtime
 
@@ -70,7 +70,6 @@
 ## Definition of done
 
 A task is not complete merely because files exist. Each increment must have passing automated tests, a documented manual verification path, and no unresolved critical security issue. UI values must come from the API; demo data must be clearly labelled.
-
 
 ## Worker foundation
 
