@@ -21,7 +21,8 @@
 - [x] Project audit event persistence and read endpoint
 - [x] API tests for authentication, ownership, scope rejection, and revocation
 
-- [ ] Assessment task lifecycle
+- [x] Persisted assessment task records and queued/cancelled states
+- [ ] Worker execution, retries, and terminal task states
 
 ## Sprint 2 — Web application
 
