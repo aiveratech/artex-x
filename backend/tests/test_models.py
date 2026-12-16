@@ -12,7 +12,7 @@ def test_initial_schema_creates_all_platform_tables() -> None:
     Base.metadata.create_all(engine)
 
     tables = set(inspect(engine).get_table_names())
-    assert {"users", "projects", "assets", "scope_authorizations", "audit_events"} <= tables
+    assert {"users", "projects", "assets", "scope_authorizations", "audit_events", "user_sessions"} <= tables
 
 
 def test_project_asset_and_authorization_relationships() -> None:
