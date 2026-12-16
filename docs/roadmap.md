@@ -68,3 +68,12 @@
 ## Definition of done
 
 A task is not complete merely because files exist. Each increment must have passing automated tests, a documented manual verification path, and no unresolved critical security issue. UI values must come from the API; demo data must be clearly labelled.
+
+
+## Worker foundation
+
+- [x] Add a one-task queue consumer with deterministic oldest-first selection.
+- [x] Add a safe blocked terminal state and completion metadata.
+- [x] Audit worker-blocked tasks; default worker performs no network or target interaction.
+- [ ] Add a reviewed execution adapter only after scope revalidation, resource limits, isolation, and explicit operator enablement are designed.
+- [ ] Add bounded retries, lease recovery, timeout enforcement, and worker concurrency tests before enabling execution.
