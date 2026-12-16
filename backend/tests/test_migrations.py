@@ -22,4 +22,5 @@ def test_alembic_upgrade_builds_complete_schema(tmp_path, monkeypatch) -> None:
         "assets",
         "scope_authorizations",
         "audit_events",
+        "assessment_tasks",
     } <= tables
