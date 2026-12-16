@@ -60,6 +60,6 @@ Passwords are hashed with Argon2. Sessions use random opaque tokens; only SHA-25
 - `POST /projects/{project_id}/assets`, `GET /projects/{project_id}/assets`
 - `GET /projects/{project_id}/audit-events`
 
-Asset creation is blocked unless the project has a non-expired, non-revoked authorization record and the asset host matches its scope. Domain scope matching includes subdomains at DNS-label boundaries. IP addresses require exact matches; arbitrary IP ranges and wildcards are not accepted.
+Asset creation is blocked unless the project has a non-expired, non-revoked authorization record and the asset host matches its scope. Domain scope entries match exact hostnames by default. Subdomains are included only when an explicit `*.example.test` wildcard entry is recorded; wildcard entries cannot target IP addresses. IP addresses require exact matches and arbitrary IP ranges are not accepted.
 
 **Authorization limitation:** the current API records an explicit user attestation and a reference string supplied by that user. It does not independently verify uploaded contracts, ownership, or third-party permission. It is a guardrail, not legal verification. No active scanning or exploitation endpoints are implemented.
