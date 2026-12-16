@@ -9,6 +9,8 @@ type Authorization = {
   expires_at: string; revoked_at: string | null;
 };
 type Asset = { id: string; project_id: string; kind: "domain" | "ip" | "url"; identifier: string; created_at: string };
+type Task = { id: string; project_id: string; asset_id: string; task_type: "inventory" | "configuration_review" | "source_review"; status: string; created_at: string; updated_at: string; cancelled_at: string | null; finished_at: string | null; result_summary: string | null };
+type Health = { api: "ok" | "error"; database: "connected" | "error" };
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
@@ -33,6 +35,10 @@ export default function Home() {
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [authorizations, setAuthorizations] = useState<Authorization[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [health, setHealth] = useState<Health>({ api: "error", database: "error" });
+  const [taskAssetId, setTaskAssetId] = useState("");
+  const [taskType, setTaskType] = useState<Task["task_type"]>("inventory");
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -59,15 +65,18 @@ export default function Home() {
   }, []);
 
   const loadProjectDetails = useCallback(async (projectId: string) => {
-    if (!projectId) { setAuthorizations([]); setAssets([]); return; }
+    if (!projectId) { setAuthorizations([]); setAssets([]); setTasks([]); return; }
     setDetailsLoading(true);
     try {
-      const [authorizationRows, assetRows] = await Promise.all([
+      const [authorizationRows, assetRows, taskRows] = await Promise.all([
         api<Authorization[]>(`/api/projects/${projectId}/authorizations`),
         api<Asset[]>(`/api/projects/${projectId}/assets`),
+        api<Task[]>(`/api/projects/${projectId}/tasks`),
       ]);
       setAuthorizations(authorizationRows);
       setAssets(assetRows);
+      setTasks(taskRows);
+      setTaskAssetId((current) => current && assetRows.some((asset) => asset.id === current) ? current : assetRows[0]?.id ?? "");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load project details.");
     } finally {
@@ -86,6 +95,15 @@ export default function Home() {
   }, [loadProjects]);
 
   useEffect(() => { void loadSession(); }, [loadSession]);
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      api<{ status: string }>("/api/health"),
+      api<{ status: string }>("/api/health/database"),
+    ]).then(() => { if (active) setHealth({ api: "ok", database: "connected" }); })
+      .catch(() => { if (active) setHealth({ api: "error", database: "error" }); });
+    return () => { active = false; };
+  }, []);
   useEffect(() => { if (user && selectedProjectId) void loadProjectDetails(selectedProjectId); }, [user, selectedProjectId, loadProjectDetails]);
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
@@ -155,11 +173,36 @@ export default function Home() {
     finally { setBusy(false); }
   }
 
+  async function createTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProjectId || !taskAssetId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api<Task>(`/api/projects/${selectedProjectId}/tasks`, {
+        method: "POST", body: JSON.stringify({ asset_id: taskAssetId, task_type: taskType }),
+      });
+      await loadProjectDetails(selectedProjectId);
+      setNotice("Task queued. Execution remains disabled; the safe worker will mark it blocked without contacting the target.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not queue task."); }
+    finally { setBusy(false); }
+  }
+
+  async function cancelTask(taskId: string) {
+    if (!selectedProjectId || !window.confirm("Cancel this queued task?")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api<Task>(`/api/projects/${selectedProjectId}/tasks/${taskId}/cancel`, { method: "POST" });
+      await loadProjectDetails(selectedProjectId);
+      setNotice("Queued task cancelled.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not cancel task."); }
+    finally { setBusy(false); }
+  }
+
   async function signOut() {
     setBusy(true); setError("");
     try {
       await api<void>("/api/auth/logout", { method: "POST" });
-      setUser(null); setProjects([]); setSelectedProjectId(""); setAuthorizations([]); setAssets([]); setNotice("Signed out.");
+      setUser(null); setProjects([]); setSelectedProjectId(""); setAuthorizations([]); setAssets([]); setTasks([]); setNotice("Signed out.");
     } catch (err) { setError(err instanceof Error ? err.message : "Could not sign out."); }
     finally { setBusy(false); }
   }
@@ -173,6 +216,7 @@ export default function Home() {
         <a className="nav-item" href="#projects">Projects</a>
         <a className="nav-item" href="#scope">Authorization & scope</a>
         <a className="nav-item" href="#assets">Assets</a>
+        <a className="nav-item" href="#tasks">Tasks</a>
         <a className="nav-item" href="#agents">AI Agents</a>
         <div className="sidebar-footer"><span className="status-dot" /> Local-first engine</div>
       </aside>
@@ -193,6 +237,8 @@ export default function Home() {
           <>
             <div className="section-heading"><div><p className="eyebrow">ACCOUNT</p><h3>Signed in</h3></div><button className="secondary-button" onClick={signOut} disabled={busy}>Sign out</button></div>
             <section className="stats">
+              <article className="stat-card"><span className="stat-label">API status</span><strong className={health.api === "ok" ? "provider" : "health-error"}>{health.api === "ok" ? "ONLINE" : "UNAVAILABLE"}</strong><small>Application endpoint</small></article>
+              <article className="stat-card"><span className="stat-label">Database</span><strong className={health.database === "connected" ? "provider" : "health-error"}>{health.database === "connected" ? "CONNECTED" : "UNAVAILABLE"}</strong><small>Database health check</small></article>
               <article className="stat-card"><span className="stat-label">Account</span><strong className="provider">ACTIVE</strong><small>{user.email}</small></article>
               <article className="stat-card"><span className="stat-label">Projects</span><strong>{projects.length}</strong><small>Owned workspaces</small></article>
               <article className="stat-card"><span className="stat-label">Registered assets</span><strong>{assets.length}</strong><small>Selected project</small></article>
@@ -246,6 +292,38 @@ export default function Home() {
                       {!record.revoked_at && !expired && <button type="button" className="secondary-button revoke-button" onClick={() => void revokeAuthorization(record.id)} disabled={busy}>Revoke authorization</button>}
                     </article>;
                   }) : <div className="panel empty-state"><h4>No authorization records</h4><p>Add a current permission record before registering any assets.</p></div>}
+                </div>
+              </section>
+
+              <div className="section-heading" id="tasks"><div><p className="eyebrow">ASSESSMENT OPERATIONS</p><h3>Task queue & history</h3></div><span className="muted">{tasks.length} recorded tasks</span></div>
+              <section className="workspace-grid">
+                <form className="panel project-form" onSubmit={createTask}>
+                  <h4>Queue assessment task</h4>
+                  <label htmlFor="task-asset">Registered asset</label>
+                  <select id="task-asset" value={taskAssetId} onChange={(event) => setTaskAssetId(event.target.value)} required disabled={!assets.length}>
+                    {assets.map((asset) => <option value={asset.id} key={asset.id}>{asset.identifier} ({asset.kind})</option>)}
+                  </select>
+                  <label htmlFor="task-type">Review type</label>
+                  <select id="task-type" value={taskType} onChange={(event) => setTaskType(event.target.value as Task["task_type"])}>
+                    <option value="inventory">Asset inventory</option>
+                    <option value="configuration_review">Configuration review</option>
+                    <option value="source_review">Source review</option>
+                  </select>
+                  <button className="primary-button" type="submit" disabled={busy || !assets.length || !authorizations.some((item) => !item.revoked_at && new Date(item.expires_at).getTime() > Date.now())}>{busy ? "Working…" : "Add to queue"}</button>
+                  <p className="security-note">Queueing creates a task record only. No scan or network request is started. The current worker marks tasks blocked because execution is disabled.</p>
+                </form>
+                <div className="record-list">
+                  {detailsLoading ? <div className="panel empty-state"><p>Loading task history…</p></div> : tasks.length ? tasks.map((task) => {
+                    const asset = assets.find((item) => item.id === task.asset_id);
+                    return <article className="panel record-card" key={task.id}>
+                      <div className="record-top"><strong>{task.task_type.replaceAll("_", " ")}</strong><span className={`pill ${task.status === "queued" ? "ready" : "planned"}`}>{task.status.toUpperCase()}</span></div>
+                      <p className="scope-values">{asset?.identifier ?? task.asset_id}</p>
+                      <small>Created {dateLabel(task.created_at)}</small>
+                      {task.finished_at && <small>Finished {dateLabel(task.finished_at)}</small>}
+                      {task.result_summary && <p className="task-summary">{task.result_summary}</p>}
+                      {task.status === "queued" && <button type="button" className="secondary-button revoke-button" onClick={() => void cancelTask(task.id)} disabled={busy}>Cancel queued task</button>}
+                    </article>;
+                  }) : <div className="panel empty-state"><h4>No assessment tasks</h4><p>Choose a registered asset and queue a review. Execution remains disabled in this foundation release.</p></div>}
                 </div>
               </section>
 
