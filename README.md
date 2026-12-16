@@ -64,6 +64,8 @@ Open `http://localhost:3000`. The Next.js rewrite proxies browser `/api/*` reque
 - Project listing, creation, and selection.
 - Authorization record creation, listing, and revocation.
 - Scope-gated asset registration and asset inventory.
+- API and database health indicators.
+- Assessment task creation, queue/history listing, status display, and cancellation while queued.
 - Clear disclosure that authorization references and user attestations are not independently verified.
 
 The UI currently does not execute scans. The safe queue worker marks queued tasks as blocked and performs no target interaction. Browser end-to-end verification is still pending.
