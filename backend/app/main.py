@@ -40,7 +40,6 @@ app = FastAPI(
 )
 Db = Annotated[Session, Depends(get_db)]
 SessionCookie = Annotated[str | None, Cookie(alias=SESSION_COOKIE_NAME)]
-CurrentUser = Annotated[User, Depends(lambda: None)]
 
 
 def audit(
@@ -90,7 +89,7 @@ def normalize_host(value: str) -> str:
     except ValueError:
         pass
     if len(candidate) > 253 or not re.fullmatch(
-        r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}",
+        r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}",
         candidate,
     ):
         raise ValueError("Scope entries must be valid domain names, IP addresses, or HTTPS URLs")
@@ -145,7 +144,7 @@ def scope_allows(scope: list[str], host: str) -> bool:
     return False
 
 
-def active_authorization(db: Session, project_id: str) -> ScopeAuthorization | None:
+def active_authorizations(db: Session, project_id: str) -> list[ScopeAuthorization]:
     records = db.scalars(
         select(ScopeAuthorization).where(
             ScopeAuthorization.project_id == project_id,
@@ -153,13 +152,14 @@ def active_authorization(db: Session, project_id: str) -> ScopeAuthorization | N
         )
     ).all()
     now = datetime.now(UTC)
+    active = []
     for record in records:
         expires = record.expires_at
         if expires.tzinfo is None:
             expires = expires.replace(tzinfo=UTC)
         if expires > now:
-            return record
-    return None
+            active.append(record)
+    return active
 
 
 @app.get("/api/health", tags=["system"])
@@ -327,14 +327,14 @@ def list_authorizations(project_id: str, db: Db, token: SessionCookie) -> list[S
 def create_asset(project_id: str, payload: AssetCreate, db: Db, token: SessionCookie) -> Asset:
     user = require_user(db, token)
     project = owned_project(db, project_id, user)
-    authorization = active_authorization(db, project.id)
-    if authorization is None:
+    authorizations = active_authorizations(db, project.id)
+    if not authorizations:
         raise HTTPException(status_code=403, detail="A current authorization record is required")
     kind, identifier = normalize_asset(payload.kind, payload.identifier)
     host = identifier
     if kind == "url":
         host = urlsplit(identifier).hostname or ""
-    if not scope_allows(authorization.scope, host):
+    if not any(scope_allows(item.scope, host) for item in authorizations):
         raise HTTPException(status_code=403, detail="Asset is outside the approved scope")
     asset = Asset(project_id=project.id, kind=kind, identifier=identifier)
     db.add(asset)
