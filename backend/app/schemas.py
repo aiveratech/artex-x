@@ -115,3 +115,21 @@ class AuditEventRead(BaseModel):
     resource_id: str | None
     details: dict
     created_at: datetime
+
+
+class AssessmentTaskCreate(BaseModel):
+    asset_id: str
+    task_type: Literal["inventory", "configuration_review", "source_review"]
+
+
+class AssessmentTaskRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    project_id: str
+    asset_id: str
+    task_type: str
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    cancelled_at: datetime | None
