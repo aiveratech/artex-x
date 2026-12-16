@@ -5,7 +5,7 @@ Until a reviewed execution adapter is implemented, queued tasks are moved to
 'blocked' with an auditable explanation rather than touching their target.
 """
 
-from datetime import UTC, datetime
+from datetime import datetime, UTC
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
