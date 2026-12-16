@@ -202,3 +202,26 @@ def test_subdomains_require_explicit_wildcard_scope(client: TestClient) -> None:
     assert authorization.status_code == 201, authorization.text
     assert subdomain.status_code == 201, subdomain.text
     assert apex.status_code == 403
+
+
+def test_whitespace_only_project_name_is_rejected(client: TestClient) -> None:
+    register(client)
+    response = client.post("/api/projects", json={"name": "   "})
+
+    assert response.status_code == 422
+
+
+def test_whitespace_only_authorization_reference_is_rejected(client: TestClient) -> None:
+    register(client)
+    project_id = create_project(client)
+    response = client.post(
+        f"/api/projects/{project_id}/authorizations",
+        json={
+            "scope": ["example.test"],
+            "approval_reference": "   ",
+            "expires_at": (datetime.now(UTC) + timedelta(days=2)).isoformat(),
+            "confirm_authorized": True,
+        },
+    )
+
+    assert response.status_code == 422
