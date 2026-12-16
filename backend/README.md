@@ -68,3 +68,14 @@ Asset creation is blocked unless the project has a non-expired, non-revoked auth
 
 
 Assessment task endpoints currently persist a queued task and allow cancellation while it remains queued. They do not execute scans: there is no worker, scanner, or autonomous target interaction connected yet. Task creation re-checks that the asset remains covered by a current authorization record.
+
+
+### Queue worker (safe mode)
+
+Run one queue-consumer pass from the backend directory:
+
+```bash
+python -m app.worker
+```
+
+The current worker intentionally has no scanner or target-execution adapter. It consumes at most one queued task, marks it `blocked`, records an audit event, and explains that execution is disabled. It performs no DNS lookup, HTTP request, port check, or other target interaction. This validates queue consumption and terminal-state handling only; it is not an assessment engine. A future execution adapter requires a separate reviewed design, strict scope revalidation, resource limits, and explicit enablement.
