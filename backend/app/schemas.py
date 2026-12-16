@@ -39,6 +39,14 @@ class ProjectCreate(BaseModel):
     name: str = Field(min_length=2, max_length=160)
     description: str | None = Field(default=None, max_length=4000)
 
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Project name must contain at least two non-space characters")
+        return cleaned
+
 
 class ProjectRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -69,6 +77,14 @@ class AuthorizationCreate(BaseModel):
     approval_reference: str = Field(min_length=3, max_length=200)
     expires_at: datetime
     confirm_authorized: bool
+
+    @field_validator("approval_reference")
+    @classmethod
+    def clean_approval_reference(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 3:
+            raise ValueError("Approval reference must contain at least three non-space characters")
+        return cleaned
 
     @field_validator("scope")
     @classmethod
