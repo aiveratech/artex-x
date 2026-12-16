@@ -526,6 +526,8 @@ def cancel_assessment_task(
         raise HTTPException(status_code=409, detail="Only queued tasks can be cancelled")
     task.status = "cancelled"
     task.cancelled_at = datetime.now(UTC)
+    task.finished_at = task.cancelled_at
+    task.result_summary = "Cancelled before worker processing; no target interaction was performed."
     audit(db, "assessment_task.cancelled", "assessment_task", task.id, user.id, project_id)
     db.commit()
     db.refresh(task)
