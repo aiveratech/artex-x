@@ -32,7 +32,7 @@
 - [x] Scope-gated asset registration and asset inventory UI
 - [x] Dashboard API and database health indicators
 - [x] Assessment task creation, queue/history, status, and queued-task cancellation UI
-- [ ] Browser end-to-end tests and manual runtime verification
+- [x] Automated browser end-to-end workflow in CI (registration through task cancellation)\n- [ ] Manual runtime verification in a deployed/local operator environment
 
 ## Sprint 3 — Agent runtime
 
