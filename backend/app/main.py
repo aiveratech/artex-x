@@ -221,7 +221,7 @@ def login(payload: UserLogin, response: Response, db: Db) -> User:
 
 
 @app.post("/api/auth/logout", status_code=status.HTTP_204_NO_CONTENT, tags=["auth"])
-def logout(response: Response, db: Db, token: SessionCookie) -> Response:
+def logout(response: Response, db: Db, token: SessionCookie = None) -> Response:
     revoke_session(db, token)
     response.delete_cookie(SESSION_COOKIE_NAME, path="/", httponly=True, secure=cookie_secure(), samesite="lax")
     response.status_code = status.HTTP_204_NO_CONTENT
@@ -229,18 +229,18 @@ def logout(response: Response, db: Db, token: SessionCookie) -> Response:
 
 
 @app.get("/api/auth/me", response_model=UserRead, tags=["auth"])
-def me(db: Db, token: SessionCookie) -> User:
+def me(db: Db, token: SessionCookie = None) -> User:
     return require_user(db, token)
 
 
 @app.get("/api/projects", response_model=list[ProjectRead], tags=["projects"])
-def list_projects(db: Db, token: SessionCookie) -> list[Project]:
+def list_projects(db: Db, token: SessionCookie = None) -> list[Project]:
     user = require_user(db, token)
     return list(db.scalars(select(Project).where(Project.owner_id == user.id).order_by(Project.created_at.desc())))
 
 
 @app.post("/api/projects", response_model=ProjectRead, status_code=status.HTTP_201_CREATED, tags=["projects"])
-def create_project(payload: ProjectCreate, db: Db, token: SessionCookie) -> Project:
+def create_project(payload: ProjectCreate, db: Db, token: SessionCookie = None) -> Project:
     user = require_user(db, token)
     project = Project(owner_id=user.id, name=payload.name.strip(), description=payload.description)
     db.add(project)
@@ -252,7 +252,7 @@ def create_project(payload: ProjectCreate, db: Db, token: SessionCookie) -> Proj
 
 
 @app.get("/api/projects/{project_id}", response_model=ProjectRead, tags=["projects"])
-def get_project(project_id: str, db: Db, token: SessionCookie) -> Project:
+def get_project(project_id: str, db: Db, token: SessionCookie = None) -> Project:
     return owned_project(db, project_id, require_user(db, token))
 
 
@@ -307,7 +307,7 @@ def create_authorization(
     response_model=list[AuthorizationRead],
     tags=["scope"],
 )
-def list_authorizations(project_id: str, db: Db, token: SessionCookie) -> list[ScopeAuthorization]:
+def list_authorizations(project_id: str, db: Db, token: SessionCookie = None) -> list[ScopeAuthorization]:
     user = require_user(db, token)
     owned_project(db, project_id, user)
     return list(
@@ -325,7 +325,7 @@ def list_authorizations(project_id: str, db: Db, token: SessionCookie) -> list[S
     status_code=status.HTTP_201_CREATED,
     tags=["assets"],
 )
-def create_asset(project_id: str, payload: AssetCreate, db: Db, token: SessionCookie) -> Asset:
+def create_asset(project_id: str, payload: AssetCreate, db: Db, token: SessionCookie = None) -> Asset:
     user = require_user(db, token)
     project = owned_project(db, project_id, user)
     authorizations = active_authorizations(db, project.id)
@@ -351,7 +351,7 @@ def create_asset(project_id: str, payload: AssetCreate, db: Db, token: SessionCo
 
 
 @app.get("/api/projects/{project_id}/assets", response_model=list[AssetRead], tags=["assets"])
-def list_assets(project_id: str, db: Db, token: SessionCookie) -> list[Asset]:
+def list_assets(project_id: str, db: Db, token: SessionCookie = None) -> list[Asset]:
     user = require_user(db, token)
     owned_project(db, project_id, user)
     return list(
@@ -400,7 +400,7 @@ def revoke_authorization(
     response_model=list[AuditEventRead],
     tags=["audit"],
 )
-def list_audit_events(project_id: str, db: Db, token: SessionCookie) -> list[AuditEvent]:
+def list_audit_events(project_id: str, db: Db, token: SessionCookie = None) -> list[AuditEvent]:
     user = require_user(db, token)
     owned_project(db, project_id, user)
     return list(
