@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import sessionmaker
 
@@ -19,16 +21,20 @@ def test_project_asset_and_authorization_relationships() -> None:
     session = sessionmaker(bind=engine)()
 
     user = User(email="owner@example.test", password_hash="test-hash")
+    session.add(user)
+    session.flush()
     project = Project(owner=user, name="Authorized lab")
+    session.add(project)
+    session.flush()
     asset = Asset(project=project, kind="domain", identifier="example.test")
     authorization = ScopeAuthorization(
         project=project,
-        approved_by=user.id or "pending-id",
+        approved_by=user.id,
         scope=["example.test"],
         approval_reference="AUTH-TEST-001",
-        expires_at=__import__("datetime").datetime(2030, 1, 1),
+        expires_at=datetime(2030, 1, 1),
     )
-    session.add_all([user, project, asset, authorization])
+    session.add_all([asset, authorization])
     session.commit()
 
     assert session.query(Project).filter_by(name="Authorized lab").one().owner.email == user.email
