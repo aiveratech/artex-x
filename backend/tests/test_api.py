@@ -225,3 +225,52 @@ def test_whitespace_only_authorization_reference_is_rejected(client: TestClient)
     )
 
     assert response.status_code == 422
+
+
+def test_assessment_tasks_are_queued_listed_and_cancellable(client: TestClient) -> None:
+    register(client)
+    project_id = create_project(client)
+    authorize_project(client, project_id)
+    asset_response = client.post(
+        f"/api/projects/{project_id}/assets",
+        json={"kind": "domain", "identifier": "example.test"},
+    )
+    asset_id = asset_response.json()["id"]
+
+    created = client.post(
+        f"/api/projects/{project_id}/tasks",
+        json={"asset_id": asset_id, "task_type": "inventory"},
+    )
+    task_id = created.json()["id"]
+    listed = client.get(f"/api/projects/{project_id}/tasks")
+    cancelled = client.post(f"/api/projects/{project_id}/tasks/{task_id}/cancel")
+    cancelled_again = client.post(f"/api/projects/{project_id}/tasks/{task_id}/cancel")
+
+    assert asset_response.status_code == 201
+    assert created.status_code == 201, created.text
+    assert created.json()["status"] == "queued"
+    assert listed.json()[0]["id"] == task_id
+    assert cancelled.status_code == 200
+    assert cancelled.json()["status"] == "cancelled"
+    assert cancelled_again.status_code == 409
+
+
+def test_assessment_task_requires_current_scope_authorization(client: TestClient) -> None:
+    register(client)
+    project_id = create_project(client)
+    authorize_project(client, project_id)
+    asset_response = client.post(
+        f"/api/projects/{project_id}/assets",
+        json={"kind": "domain", "identifier": "example.test"},
+    )
+    authorization_id = client.get(f"/api/projects/{project_id}/authorizations").json()[0]["id"]
+    client.post(
+        f"/api/projects/{project_id}/authorizations/{authorization_id}/revoke"
+    )
+
+    response = client.post(
+        f"/api/projects/{project_id}/tasks",
+        json={"asset_id": asset_response.json()["id"], "task_type": "inventory"},
+    )
+
+    assert response.status_code == 403
