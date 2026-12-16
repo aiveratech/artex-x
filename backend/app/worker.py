@@ -7,11 +7,10 @@ Until a reviewed execution adapter is implemented, queued tasks are moved to
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
 from app.database import SessionLocal
 from app.models import AssessmentTask, AuditEvent
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 
 DISABLED_SUMMARY = (
