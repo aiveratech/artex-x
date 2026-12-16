@@ -3,11 +3,11 @@
 ## Sprint 0 — Repository foundation
 
 - [x] Create private repository
-- [ ] Establish develop branch
-- [ ] Add architecture and safety documentation
-- [ ] Add backend skeleton and health endpoint
-- [ ] Add CI for backend tests and linting
-- [ ] Add frontend skeleton and type/build checks
+- [x] Establish develop branch
+- [x] Add architecture and safety documentation
+- [x] Add backend skeleton and health endpoint
+- [x] Add CI for backend tests and linting
+- [x] Add frontend skeleton and type/build checks
 
 ## Sprint 1 — API and data model
 
