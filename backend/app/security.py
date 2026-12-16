@@ -12,7 +12,9 @@ from app.models import User, UserSession
 
 password_hasher = PasswordHash.recommended()
 SESSION_COOKIE_NAME = "artex_session"
-SESSION_TTL = timedelta(hours=12)
+SESSION_TTL = timedelta(hours=int(os.getenv("SESSION_TTL_HOURS", "12")))
+if SESSION_TTL <= timedelta(0):
+    raise ValueError("SESSION_TTL_HOURS must be a positive integer")
 
 
 def hash_password(password: str) -> str:
