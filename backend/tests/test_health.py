@@ -22,7 +22,7 @@ def test_health_returns_ok() -> None:
 
 
 def test_database_health_uses_injected_database() -> None:
-    engine = create_engine("sqlite://")
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False})
     Base.metadata.create_all(engine)
     test_session = sessionmaker(bind=engine)()
 
