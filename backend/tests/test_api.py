@@ -117,16 +117,16 @@ def test_assets_require_current_authorization_and_must_match_scope(client: TestC
     authorize_project(client, project_id)
     allowed = client.post(
         f"/api/projects/{project_id}/assets",
-        json={"kind": "domain", "identifier": "api.example.test"},
+        json={"kind": "domain", "identifier": "example.test"},
     )
     outside = client.post(
         f"/api/projects/{project_id}/assets",
-        json={"kind": "domain", "identifier": "not-example.test"},
+        json={"kind": "domain", "identifier": "api.example.test"},
     )
 
     assert allowed.status_code == 201, allowed.text
     assert outside.status_code == 403
-    assert client.get(f"/api/projects/{project_id}/assets").json()[0]["identifier"] == "api.example.test"
+    assert client.get(f"/api/projects/{project_id}/assets").json()[0]["identifier"] == "example.test"
 
 
 def test_authorization_requires_explicit_confirmation(client: TestClient) -> None:
@@ -176,3 +176,29 @@ def test_missing_authentication_returns_401_not_validation_error(client: TestCli
     response = client.get("/api/projects")
 
     assert response.status_code == 401
+
+
+def test_subdomains_require_explicit_wildcard_scope(client: TestClient) -> None:
+    register(client)
+    project_id = create_project(client)
+    authorization = client.post(
+        f"/api/projects/{project_id}/authorizations",
+        json={
+            "scope": ["*.example.test"],
+            "approval_reference": "WILDCARD-APPROVAL-001",
+            "expires_at": (datetime.now(UTC) + timedelta(days=30)).isoformat(),
+            "confirm_authorized": True,
+        },
+    )
+    subdomain = client.post(
+        f"/api/projects/{project_id}/assets",
+        json={"kind": "domain", "identifier": "api.example.test"},
+    )
+    apex = client.post(
+        f"/api/projects/{project_id}/assets",
+        json={"kind": "domain", "identifier": "example.test"},
+    )
+
+    assert authorization.status_code == 201, authorization.text
+    assert subdomain.status_code == 201, subdomain.text
+    assert apex.status_code == 403
