@@ -10,8 +10,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Asset, AuditEvent, Project, ScopeAuthorization, User
+from app.models import AssessmentTask, Asset, AuditEvent, Project, ScopeAuthorization, User
 from app.schemas import (
+    AssessmentTaskCreate,
+    AssessmentTaskRead,
     AssetCreate,
     AssetRead,
     AuditEventRead,
@@ -428,3 +430,103 @@ def list_audit_events(project_id: str, db: Db, token: SessionCookie = None) -> l
             .limit(200)
         )
     )
+
+
+@app.post(
+    "/api/projects/{project_id}/tasks",
+    response_model=AssessmentTaskRead,
+    status_code=status.HTTP_201_CREATED,
+    tags=["tasks"],
+)
+def create_assessment_task(
+    project_id: str,
+    payload: AssessmentTaskCreate,
+    db: Db,
+    token: SessionCookie = None,
+) -> AssessmentTask:
+    user = require_user(db, token)
+    project = owned_project(db, project_id, user)
+    asset = db.scalar(
+        select(Asset).where(Asset.id == payload.asset_id, Asset.project_id == project.id)
+    )
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Asset not found in this project")
+    authorizations = active_authorizations(db, project.id)
+    host = asset.identifier
+    if asset.kind == "url":
+        host = urlsplit(asset.identifier).hostname or ""
+    if not authorizations or not any(scope_allows(item.scope, host) for item in authorizations):
+        raise HTTPException(status_code=403, detail="A current authorization covering this asset is required")
+    task = AssessmentTask(
+        project_id=project.id,
+        asset_id=asset.id,
+        requested_by=user.id,
+        task_type=payload.task_type,
+        status="queued",
+    )
+    db.add(task)
+    db.flush()
+    audit(
+        db,
+        "assessment_task.queued",
+        "assessment_task",
+        task.id,
+        user.id,
+        project.id,
+        {"asset_id": asset.id, "task_type": task.task_type},
+    )
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+@app.get(
+    "/api/projects/{project_id}/tasks",
+    response_model=list[AssessmentTaskRead],
+    tags=["tasks"],
+)
+def list_assessment_tasks(
+    project_id: str,
+    db: Db,
+    token: SessionCookie = None,
+) -> list[AssessmentTask]:
+    user = require_user(db, token)
+    owned_project(db, project_id, user)
+    return list(
+        db.scalars(
+            select(AssessmentTask)
+            .where(AssessmentTask.project_id == project_id)
+            .order_by(AssessmentTask.created_at.desc())
+        )
+    )
+
+
+@app.post(
+    "/api/projects/{project_id}/tasks/{task_id}/cancel",
+    response_model=AssessmentTaskRead,
+    tags=["tasks"],
+)
+def cancel_assessment_task(
+    project_id: str,
+    task_id: str,
+    db: Db,
+    token: SessionCookie = None,
+) -> AssessmentTask:
+    user = require_user(db, token)
+    owned_project(db, project_id, user)
+    task = db.scalar(
+        select(AssessmentTask).where(
+            AssessmentTask.id == task_id,
+            AssessmentTask.project_id == project_id,
+        )
+    )
+    if task is None:
+        raise HTTPException(status_code=404, detail="Assessment task not found")
+    if task.status != "queued":
+        raise HTTPException(status_code=409, detail="Only queued tasks can be cancelled")
+    task.status = "cancelled"
+    task.cancelled_at = datetime.now(UTC)
+    audit(db, "assessment_task.cancelled", "assessment_task", task.id, user.id, project_id)
+    db.commit()
+    db.refresh(task)
+    return task
