@@ -22,6 +22,7 @@ services:
       APP_ENV: development
       DATABASE_URL: postgresql+psycopg://artex:artex_dev_only@db:5432/artex
       AI_PROVIDER: mock
+      COOKIE_SECURE: "false"
     ports:
       - "8000:8000"
     depends_on:
