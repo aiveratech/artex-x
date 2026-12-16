@@ -31,5 +31,5 @@ class OllamaProvider:
         message = payload.get("message", {})
         content = message.get("content")
         if not isinstance(content, str):
-            raise ValueError("Ollama response did not contain message.content")
+            raise TypeError("Ollama response did not contain message.content")
         return content
