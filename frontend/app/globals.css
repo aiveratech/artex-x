@@ -16,3 +16,7 @@
 .scope-values{font-size:11px;color:#b9d3ed;line-height:1.7;overflow-wrap:anywhere;margin:8px 0}
 .revoke-button{margin-top:13px}
 @media(max-width:760px){.record-top{align-items:flex-start;flex-direction:column}.project-select{gap:8px}}
+
+.health-error{color:#ff8585!important}
+.task-summary{font-size:11px;line-height:1.6;color:#a8bfd8;margin:10px 0 0;overflow-wrap:anywhere}
+#tasks{scroll-margin-top:24px}
