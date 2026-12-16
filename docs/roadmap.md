@@ -1,0 +1,64 @@
+# ARTEX-X Development Roadmap
+
+## Sprint 0 — Repository foundation
+
+- [x] Create private repository
+- [ ] Establish develop branch
+- [ ] Add architecture and safety documentation
+- [ ] Add backend skeleton and health endpoint
+- [ ] Add CI for backend tests and linting
+- [ ] Add frontend skeleton and type/build checks
+
+## Sprint 1 — API and data model
+
+- [ ] FastAPI application factory and versioned routes
+- [ ] PostgreSQL connection and migrations
+- [ ] Users/projects/assets/scope/authorization schema
+- [ ] Assessment task lifecycle
+- [ ] Audit event persistence
+- [ ] API tests for authorization and scope rejection
+
+## Sprint 2 — Web application
+
+- [ ] Next.js application shell
+- [ ] Dashboard with real API status
+- [ ] Projects and asset inventory
+- [ ] Authorization and scope management
+- [ ] Scan/task history and status
+
+## Sprint 3 — Agent runtime
+
+- [ ] Typed agent interface
+- [ ] Task state machine
+- [ ] Orchestrator with deterministic mock provider
+- [ ] Recon and safe configuration agents
+- [ ] Validation and report agents
+- [ ] Cancellation and idempotency
+
+## Sprint 4 — Local AI
+
+- [ ] Ollama provider adapter
+- [ ] Model availability/health check
+- [ ] Structured-output validation
+- [ ] Timeout and unavailable-model handling
+- [ ] Local model integration tests (opt-in, not required in CI)
+
+## Sprint 5 — Safe analysis tools
+
+- [ ] Source-code analysis adapter (Semgrep)
+- [ ] Passive web configuration checks
+- [ ] Explicit authorization gate for active checks
+- [ ] Isolated worker execution and resource limits
+- [ ] Evidence capture and finding provenance
+
+## Sprint 6 — Reporting and hardening
+
+- [ ] Finding review workflow
+- [ ] PDF/HTML reports
+- [ ] Security and dependency checks
+- [ ] End-to-end tests
+- [ ] Backup, retention, and operational documentation
+
+## Definition of done
+
+A task is not complete merely because files exist. Each increment must have passing automated tests, a documented manual verification path, and no unresolved critical security issue. UI values must come from the API; demo data must be clearly labelled.
