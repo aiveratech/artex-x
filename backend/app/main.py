@@ -263,7 +263,7 @@ def get_project(project_id: str, db: Db, token: SessionCookie = None) -> Project
     tags=["scope"],
 )
 def create_authorization(
-    project_id: str, payload: AuthorizationCreate, db: Db, token: SessionCookie
+    project_id: str, payload: AuthorizationCreate, db: Db, token: SessionCookie = None
 ) -> ScopeAuthorization:
     user = require_user(db, token)
     project = owned_project(db, project_id, user)
@@ -368,7 +368,7 @@ def revoke_authorization(
     project_id: str,
     authorization_id: str,
     db: Db,
-    token: SessionCookie,
+    token: SessionCookie = None,
 ) -> ScopeAuthorization:
     user = require_user(db, token)
     owned_project(db, project_id, user)
