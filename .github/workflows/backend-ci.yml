@@ -5,6 +5,7 @@ on:
     branches: [main, develop, "feature/**"]
     paths:
       - "backend/**"
+      - "docker-compose.yml"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     branches: [main, develop]
@@ -23,6 +24,8 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      - name: Validate Docker Compose configuration
+        run: docker compose -f ../docker-compose.yml config --quiet
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
