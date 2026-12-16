@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -17,7 +19,7 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/health/database", tags=["system"])
-def database_health(db: Session = Depends(get_db)) -> dict[str, str]:
+def database_health(db: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
     try:
         db.execute(text("SELECT 1"))
     except Exception as exc:
