@@ -28,7 +28,7 @@ test("register, create project, enforce scope, register asset, queue and cancel 
 
   await page.getByLabel("Asset identifier").fill("outside.invalid");
   await page.getByRole("button", { name: "Register asset" }).click();
-  await expect(page.getByRole("alert")).toContainText("outside the approved scope");
+  await expect(page.locator(".feedback.error")).toContainText("outside the approved scope");
 
   await page.getByLabel("Asset identifier").fill("app.example.test");
   await page.getByRole("button", { name: "Register asset" }).click();
