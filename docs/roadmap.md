@@ -3,28 +3,36 @@
 ## Sprint 0 — Repository foundation
 
 - [x] Create private repository
-- [ ] Establish develop branch
-- [ ] Add architecture and safety documentation
-- [ ] Add backend skeleton and health endpoint
-- [ ] Add CI for backend tests and linting
-- [ ] Add frontend skeleton and type/build checks
+- [x] Establish develop branch
+- [x] Add architecture and safety documentation
+- [x] Add backend skeleton and health endpoint
+- [x] Add CI for backend tests and linting
+- [x] Add frontend skeleton and type/build checks
 
 ## Sprint 1 — API and data model
 
 - [ ] FastAPI application factory and versioned routes
-- [ ] PostgreSQL connection and migrations
-- [ ] Users/projects/assets/scope/authorization schema
-- [ ] Assessment task lifecycle
-- [ ] Audit event persistence
-- [ ] API tests for authorization and scope rejection
+- [x] PostgreSQL connection configuration and Alembic migration framework
+- [x] Users/projects/assets/scope/authorization/audit/session schema
+- [x] Argon2 password hashing and opaque database-backed sessions
+- [x] Registration, login, logout, and current-user endpoints
+- [x] Project creation, listing, ownership checks, and detail endpoint
+- [x] Explicit scope attestation, expiry, revocation, and asset scope enforcement
+- [x] Project audit event persistence and read endpoint
+- [x] API tests for authentication, ownership, scope rejection, and revocation
+- [x] Persisted assessment task records and queued/cancelled states
+- [ ] Worker execution, retries, and terminal task states
 
 ## Sprint 2 — Web application
 
-- [ ] Next.js application shell
-- [ ] Dashboard with real API status
-- [ ] Projects and asset inventory
-- [ ] Authorization and scope management
-- [ ] Scan/task history and status
+- [x] Next.js application shell
+- [x] Account registration, login, logout, and session restoration through the API
+- [x] Project listing, creation, and selection through the API
+- [x] Authorization record creation, listing, and revocation UI
+- [x] Scope-gated asset registration and asset inventory UI
+- [x] Dashboard API and database health indicators
+- [x] Assessment task creation, queue/history, status, and queued-task cancellation UI
+- [x] Automated browser end-to-end workflow in CI (registration through task cancellation)\n- [ ] Manual runtime verification in a deployed/local operator environment
 
 ## Sprint 3 — Agent runtime
 
@@ -62,3 +70,11 @@
 ## Definition of done
 
 A task is not complete merely because files exist. Each increment must have passing automated tests, a documented manual verification path, and no unresolved critical security issue. UI values must come from the API; demo data must be clearly labelled.
+
+## Worker foundation
+
+- [x] Add a one-task queue consumer with deterministic oldest-first selection.
+- [x] Add a safe blocked terminal state and completion metadata.
+- [x] Audit worker-blocked tasks; default worker performs no network or target interaction.
+- [ ] Add a reviewed execution adapter only after scope revalidation, resource limits, isolation, and explicit operator enablement are designed.
+- [ ] Add bounded retries, lease recovery, timeout enforcement, and worker concurrency tests before enabling execution.

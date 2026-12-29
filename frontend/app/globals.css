@@ -1,0 +1,22 @@
+
+.project-select{width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer}
+.project-select strong,.project-select small{display:block}
+.project-select strong{font:600 14px 'Space Grotesk',sans-serif;margin-bottom:6px}
+.project-select small{font-size:10px;color:#91a8c2;line-height:1.6}
+.project-select.selected{border-color:#2999ff;box-shadow:0 0 0 1px #2999ff35}
+.form-help{font-size:11px;color:#91a8c2;line-height:1.6;margin:0 0 5px}
+.project-form select{width:100%;border:1px solid #2b4664;background:#0b1727;color:var(--text);border-radius:8px;padding:12px;font:inherit;font-size:13px}
+.confirm-row{display:flex;align-items:flex-start;gap:9px;line-height:1.5}
+.confirm-row input{width:auto;margin:1px 0 0;accent-color:#2999ff}
+.record-list{display:grid;gap:10px;align-content:start}
+.record-card{padding:17px}
+.record-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.record-top strong{font-size:13px;overflow-wrap:anywhere}
+.record-card small{display:block;color:#8198b4;font-size:10px;margin-top:6px}
+.scope-values{font-size:11px;color:#b9d3ed;line-height:1.7;overflow-wrap:anywhere;margin:8px 0}
+.revoke-button{margin-top:13px}
+@media(max-width:760px){.record-top{align-items:flex-start;flex-direction:column}.project-select{gap:8px}}
+
+.health-error{color:#ff8585!important}
+.task-summary{font-size:11px;line-height:1.6;color:#a8bfd8;margin:10px 0 0;overflow-wrap:anywhere}
+#tasks{scroll-margin-top:24px}
