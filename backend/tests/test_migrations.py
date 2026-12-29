@@ -1,11 +1,11 @@
 from alembic import command
+from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from alembic.autogenerate import compare_metadata
 from sqlalchemy import create_engine, inspect
 
-from app.database import Base
 from app import models  # noqa: F401
+from app.database import Base
 
 
 EXPECTED_TABLES = {
