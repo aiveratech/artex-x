@@ -207,7 +207,7 @@ export default function Home() {
     setBusy(true); setError("");
     try {
       await api<void>("/api/auth/logout", { method: "POST" });
-      setUser(null); setProjects([]); setSelectedProjectId(""); setAuthorizations([]); setAssets([]); setTasks([]); setNotice("Signed out.");
+      setUser(null); setProjects([]); setSelectedProjectId(""); setAuthorizations([]); setAssets([]); setTasks([]); setMode("login"); setNotice("Signed out.");
     } catch (err) { setError(err instanceof Error ? err.message : "Could not sign out."); }
     finally { setBusy(false); }
   }
